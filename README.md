@@ -14,7 +14,7 @@ npm run dev
 
 Open http://localhost:3000. Run the two normalization tests with `npm test`. They use Node's native test runner and can also run before installing dependencies.
 
-`GET /api/usage` returns cleaned `rows`, ascending `dates`, canonical `services`, and a structured `issues` log. The App Router page imports the same normalized snapshot on the server, so the dashboard renders without a client-side fetch.
+`GET /api/usage` returns cleaned `rows`, ascending `dates`, canonical `services`, and a structured `issues` log. Next.js exposes this endpoint through `src/app/api/usage/route.js`. The JSON file beside it is an internal input. The route and the server-rendered page both use the same loader, so the dashboard renders without a client-side fetch.
 
 ## Morning triage
 
@@ -31,7 +31,7 @@ In this snapshot, `search` is flagged on both signals. Its error rate went from 
 
 ## Data cleanup
 
-The input is `service-usage.json` at the project root. The pure `normalizeUsage` function in `src/lib/normalize.js` returns 239 cleaned rows from 241 input rows and records the following:
+The input is `src/app/api/usage/service-usage.json`. The pure `normalizeUsage` function in `src/lib/normalize.js` returns 239 cleaned rows from 241 input rows and records the following:
 
 | Finding | Handling |
 | --- | --- |
@@ -48,6 +48,7 @@ All dates refer to October 2026. A dash in the dashboard means the metric is una
 
 - `src/app/page.js` and `src/app/dashboard.js` serve the dashboard and handle the service filter.
 - `src/app/api/usage/route.js` serves the cleaned snapshot and audit log.
+- `src/app/api/usage/service-usage.json` contains the raw snapshot. The adjacent `usage-data.js` loads and normalizes it for the API and dashboard.
 - `src/lib/normalize.js` handles input cleanup. `src/lib/usage-metrics.js` computes seven-day comparisons and triage order.
 - `test/normalize.test.js` covers duplicates, casing conflicts, missing readings, negative costs, and data order and coverage.
 

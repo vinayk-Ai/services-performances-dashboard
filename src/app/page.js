@@ -1,4 +1,4 @@
-import { usage } from '../lib/usage-data.js';
+import { usage } from './api/usage/usage-data.js';
 import { summarizeUsage } from '../lib/usage-metrics.js';
 import Dashboard from './dashboard.js';
 
