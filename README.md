@@ -14,7 +14,7 @@ npm run dev
 
 Open http://localhost:3000. Run the two normalization tests with `npm test`. They use Node's native test runner and can also run before installing dependencies.
 
-`GET /api/usage` returns cleaned `rows`, ascending `dates`, canonical `services`, and a structured `issues` log. The dashboard and endpoint share the same normalized snapshot.
+`GET /api/usage` returns cleaned `rows`, ascending `dates`, canonical `services`, and a structured `issues` log. The App Router page imports the same normalized snapshot on the server, so the dashboard renders without a client-side fetch.
 
 ## Morning triage
 
@@ -51,9 +51,12 @@ All dates refer to October 2026. A dash in the dashboard means the metric is una
 - `src/lib/normalize.js` handles input cleanup. `src/lib/usage-metrics.js` computes seven-day comparisons and triage order.
 - `test/normalize.test.js` covers duplicates, casing conflicts, missing readings, negative costs, and data order and coverage.
 
+## One thing I’d change
+
+I’d add a 30-day service drill-down with daily error rate, request volume, and p95 latency. Highlighting the two seven-day comparison windows would help the operations lead see when the regression started and whether the service has begun to recover.
+
 ## With more time
 
-1. Add a 30-day service drill-down for error rate, request volume, and daily p95. Highlight the two seven-day comparison windows.
-2. Distinguish insufficient data from a comparison that stayed below the alert thresholds. Add service-specific thresholds once the team agrees on them.
-3. Add tests for alert boundaries, zero requests, missing days, and priority sorting, plus a browser test for the service filter.
-4. Show snapshot freshness and coverage. Add scheduled ingestion if the dashboard becomes a daily tool.
+1. Distinguish insufficient data from a comparison that stayed below the alert thresholds. Add service-specific thresholds once the team agrees on them.
+2. Add tests for alert boundaries, zero requests, missing days, and priority sorting, plus a browser test for the service filter.
+3. Show snapshot freshness and coverage. Add scheduled ingestion if the dashboard becomes a daily tool.

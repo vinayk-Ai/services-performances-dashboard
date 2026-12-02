@@ -3,6 +3,10 @@
 import { useState } from 'react';
 
 const number = new Intl.NumberFormat('en-US');
+const date = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+const formatRange = (start, end) => date.formatRange(new Date(start), new Date(end));
 const formatRate = (value) => value == null ? '—' : (value * 100).toFixed(2) + '%';
 const formatLatency = (value) => value == null ? '—' : number.format(value) + ' ms';
 const formatCount = (value) => value == null ? '—' : number.format(value);
@@ -26,7 +30,7 @@ export default function Dashboard({ summary }) {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Service operations</h1>
-          <p className="mt-1 text-sm text-slate-600">Latest data · {summary.date ?? 'Unavailable'}</p>
+          <p className="mt-1 text-sm text-slate-600">Latest snapshot · {summary.date ? date.format(new Date(summary.date)) : 'Unavailable'}</p>
         </div>
         <label className="flex items-center gap-3 text-sm font-medium">
           Service
@@ -44,18 +48,46 @@ export default function Dashboard({ summary }) {
         'mb-5 rounded-xl border px-5 py-4 ' +
         (alerts.length ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white')
       }>
-        <h2 className="font-semibold">{alerts.length ? 'Investigate seven-day degradation' : 'No seven-day degradation flagged'}</h2>
-        {summary.date && <p className="mt-1 text-sm">Comparing {summary.recentStart}–{summary.date} with {summary.priorStart}–{summary.priorEnd}</p>}
+        <h2 className="text-lg font-semibold">{alerts.length ? 'Investigate seven-day degradation' : 'No seven-day degradation flagged'}</h2>
         {alerts.length > 0 && (
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+          <div className="mt-3 grid gap-3">
             {alerts.map((row) => (
-              <li key={row.service}>
-                <strong>{row.service}</strong>
-                {row.risingErrors && <> · Error rate {formatRate(row.priorRate)} → {formatRate(row.recentRate)}</>}
-                {row.risingLatency && <> · Median daily p95 {formatLatency(row.priorLatency)} → {formatLatency(row.recentLatency)}</>}
-              </li>
+              <div key={row.service} className="rounded-lg border border-amber-200 bg-white/75 px-3 py-2.5 sm:px-4">
+                <table className="w-full table-fixed text-left text-sm tabular-nums">
+                  <caption className="mb-2 text-left font-semibold">{row.service}</caption>
+                  <thead className="border-b border-amber-200">
+                    <tr>
+                      <th scope="col" className="w-[34%] pb-2 pr-2 font-medium">Metric</th>
+                      <th scope="col" className="pb-2 pr-2 font-medium">
+                        Previous 7 days
+                        <span className="mt-0.5 block text-xs font-normal text-slate-700">{formatRange(summary.priorStart, summary.priorEnd)}</span>
+                      </th>
+                      <th scope="col" className="pb-2 font-semibold">
+                        Latest 7 days
+                        <span className="mt-0.5 block text-xs font-normal text-slate-700">{formatRange(summary.recentStart, summary.date)}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {row.risingErrors && (
+                      <tr>
+                        <th scope="row" className="py-1.5 pr-2 font-medium">Error rate</th>
+                        <td>{formatRate(row.priorRate)}</td>
+                        <td className="font-semibold">{formatRate(row.recentRate)}</td>
+                      </tr>
+                    )}
+                    {row.risingLatency && (
+                      <tr>
+                        <th scope="row" className="py-1.5 pr-2 font-medium">Median daily p95</th>
+                        <td>{formatLatency(row.priorLatency)}</td>
+                        <td className="font-semibold">{formatLatency(row.recentLatency)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
@@ -75,24 +107,24 @@ export default function Dashboard({ summary }) {
           <table className="w-full text-left text-sm tabular-nums" aria-label="Latest-day service metrics and seven-day status">
             <thead className="bg-slate-100 text-slate-700">
               <tr>
-                {['Service', '7-day status', 'Requests', 'Errors', 'Error rate', 'p95 latency'].map((label) =>
-                  <th key={label} scope="col" className="whitespace-nowrap px-5 py-3 font-medium">{label}</th>,
+                {['Service', '7-day status', 'Requests', 'Errors', 'Error rate', 'p95 latency'].map((label, index) =>
+                  <th key={label} scope="col" className={'whitespace-nowrap px-5 py-3 font-medium' + (index >= 2 ? ' text-right' : '')}>{label}</th>,
                 )}
               </tr>
             </thead>
             <tbody>
               {visible.map(({ service, today, risingErrors, risingLatency }) => (
                 <tr key={service} className="border-t border-slate-100">
-                  <th scope="row" className="whitespace-nowrap px-5 py-3 font-semibold">{service}</th>
+                  <th scope="row" className="sticky left-0 whitespace-nowrap bg-white px-5 py-3 font-semibold">{service}</th>
                   <td className="whitespace-nowrap px-5 py-3">
                     {risingErrors || risingLatency
-                      ? <span className="font-semibold text-amber-900">Degrading</span>
+                      ? <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950">Degrading</span>
                       : 'No alert'}
                   </td>
-                  <td className="px-5 py-3">{formatCount(today?.requests)}</td>
-                  <td className="px-5 py-3">{formatCount(today?.errors)}</td>
-                  <td className="px-5 py-3">{formatRate(today?.errorRate)}</td>
-                  <td className="whitespace-nowrap px-5 py-3">{formatLatency(today?.latency)}</td>
+                  <td className="px-5 py-3 text-right">{formatCount(today?.requests)}</td>
+                  <td className="px-5 py-3 text-right">{formatCount(today?.errors)}</td>
+                  <td className="px-5 py-3 text-right">{formatRate(today?.errorRate)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right">{formatLatency(today?.latency)}</td>
                 </tr>
               ))}
             </tbody>
