@@ -3,15 +3,11 @@
 import { useState } from 'react';
 
 const number = new Intl.NumberFormat('en-US');
-const date = new Intl.DateTimeFormat('en-US', {
-  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
-});
-const formatRange = (start, end) => date.formatRange(new Date(start), new Date(end));
 const formatRate = (value) => value == null ? '—' : (value * 100).toFixed(2) + '%';
 const formatLatency = (value) => value == null ? '—' : number.format(value) + ' ms';
 const formatCount = (value) => value == null ? '—' : number.format(value);
 
-export default function Dashboard({ summary }) {
+export default function Dashboard({ summary, dateLabels }) {
   const [selected, setSelected] = useState('');
   const visible = summary.services.filter((row) => !selected || row.service === selected);
   const alerts = visible.filter((row) => row.risingErrors || row.risingLatency);
@@ -30,7 +26,7 @@ export default function Dashboard({ summary }) {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Service operations</h1>
-          <p className="mt-1 text-sm text-slate-600">Latest snapshot · {summary.date ? date.format(new Date(summary.date)) : 'Unavailable'}</p>
+          <p className="mt-1 text-sm text-slate-600">Latest snapshot · {dateLabels?.snapshot ?? 'Unavailable'}</p>
         </div>
         <label className="flex items-center gap-3 text-sm font-medium">
           Service
@@ -60,11 +56,11 @@ export default function Dashboard({ summary }) {
                       <th scope="col" className="w-[34%] pb-2 pr-2 font-medium">Metric</th>
                       <th scope="col" className="pb-2 pr-2 font-medium">
                         Previous 7 days
-                        <span className="mt-0.5 block text-xs font-normal text-slate-700">{formatRange(summary.priorStart, summary.priorEnd)}</span>
+                        <span className="mt-0.5 block text-xs font-normal text-slate-700">{dateLabels.previous}</span>
                       </th>
                       <th scope="col" className="pb-2 font-semibold">
                         Latest 7 days
-                        <span className="mt-0.5 block text-xs font-normal text-slate-700">{formatRange(summary.recentStart, summary.date)}</span>
+                        <span className="mt-0.5 block text-xs font-normal text-slate-700">{dateLabels.latest}</span>
                       </th>
                     </tr>
                   </thead>
