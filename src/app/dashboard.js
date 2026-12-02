@@ -6,6 +6,8 @@ const number = new Intl.NumberFormat('en-US');
 const formatRate = (value) => value == null ? '—' : (value * 100).toFixed(2) + '%';
 const formatLatency = (value) => value == null ? '—' : number.format(value) + ' ms';
 const formatCount = (value) => value == null ? '—' : number.format(value);
+const formatErrors = (count, rate) => count == null ? 'Insufficient data'
+  : rate == null ? formatCount(count) : formatCount(count) + ' (' + formatRate(rate) + ')';
 
 export default function Dashboard({ summary, dateLabels }) {
   const [selected, setSelected] = useState('');
@@ -44,13 +46,22 @@ export default function Dashboard({ summary, dateLabels }) {
         'mb-5 rounded-xl border px-5 py-4 ' +
         (alerts.length ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white')
       }>
-        <h2 className="text-lg font-semibold">{alerts.length ? 'Investigate seven-day degradation' : 'No seven-day degradation flagged'}</h2>
+        <h2 className="text-lg font-semibold">
+          {alerts.length ? 'Services that need attention' : 'No service alerts for the latest 7 days'}
+        </h2>
         {alerts.length > 0 && (
           <div className="mt-3 grid gap-3">
             {alerts.map((row) => (
               <div key={row.service} className="rounded-lg border border-amber-200 bg-white/75 px-3 py-2.5 sm:px-4">
                 <table className="w-full table-fixed text-left text-sm tabular-nums">
-                  <caption className="mb-2 text-left font-semibold">{row.service}</caption>
+                  <caption className="mb-2 text-left">
+                    <span className="block text-base font-semibold">Affected service: {row.service}</span>
+                    <span className="mt-0.5 block">
+                      {row.risingErrors && row.risingLatency ? 'A higher share of requests failed, and responses took longer.'
+                        : row.risingErrors ? 'A higher share of requests failed.'
+                          : 'Responses took longer.'}
+                    </span>
+                  </caption>
                   <thead className="border-b border-amber-200">
                     <tr>
                       <th scope="col" className="w-[34%] pb-2 pr-2 font-medium">Metric</th>
@@ -65,16 +76,14 @@ export default function Dashboard({ summary, dateLabels }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {row.risingErrors && (
-                      <tr>
-                        <th scope="row" className="py-1.5 pr-2 font-medium">Error rate</th>
-                        <td>{formatRate(row.priorRate)}</td>
-                        <td className="font-semibold">{formatRate(row.recentRate)}</td>
-                      </tr>
-                    )}
+                    <tr>
+                      <th scope="row" className="py-1.5 pr-2 font-medium">Failed requests (% of all requests)</th>
+                      <td className="pr-2">{formatErrors(row.priorErrors, row.priorRate)}</td>
+                      <td className="font-semibold">{formatErrors(row.recentErrors, row.recentRate)}</td>
+                    </tr>
                     {row.risingLatency && (
                       <tr>
-                        <th scope="row" className="py-1.5 pr-2 font-medium">Median daily p95</th>
+                        <th scope="row" className="py-1.5 pr-2 font-medium">Slow response time (p95)</th>
                         <td>{formatLatency(row.priorLatency)}</td>
                         <td className="font-semibold">{formatLatency(row.recentLatency)}</td>
                       </tr>

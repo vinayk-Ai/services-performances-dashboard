@@ -28,8 +28,10 @@ export function summarizeUsage({ rows, dates, services }) {
     const latest = history.filter((row) => row.date === date);
     const recent = history.filter((row) => row.date >= recentStart);
     const prior = history.filter((row) => row.date >= priorStart && row.date < recentStart);
-    const recentRate = recent.length >= 4 ? totals(recent).errorRate : null;
-    const priorRate = prior.length >= 4 ? totals(prior).errorRate : null;
+    const recentTotals = recent.length >= 4 ? totals(recent) : null;
+    const priorTotals = prior.length >= 4 ? totals(prior) : null;
+    const recentRate = recentTotals?.errorRate ?? null;
+    const priorRate = priorTotals?.errorRate ?? null;
     const recentLatency = medianLatency(recent);
     const priorLatency = medianLatency(prior);
     const rateChange = recentRate !== null && priorRate !== null ? recentRate - priorRate : null;
@@ -42,6 +44,8 @@ export function summarizeUsage({ rows, dates, services }) {
       today: latest.length ? { ...totals(latest), latency: latest[0].p95_ms } : null,
       recentRate,
       priorRate,
+      recentErrors: recentTotals?.errors ?? null,
+      priorErrors: priorTotals?.errors ?? null,
       recentLatency,
       priorLatency,
       risingErrors,
