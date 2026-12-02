@@ -27,7 +27,14 @@ The banner compares the latest seven calendar days with the preceding seven. It 
 
 Each comparison requires at least four usable observations per window. Error percentages use total errors divided by total requests. The dataset has one region per service. Latency comparisons use the median of the supplied daily percentiles.
 
-In this snapshot, `search` is flagged on both signals. Its error rate went from 0.84% to 2.70% and its median daily p95 went from 264 ms to 1,102 ms.
+The notice names each affected service, explains what got worse in plain language, and shows the two date ranges side by side. Failed requests are shown as both a count and a percentage of all requests in that period. If a window has fewer than four observations, its failed-request cell shows **Insufficient data**.
+
+In this snapshot, `search` is flagged on both signals.
+
+| Metric | Previous 7 days (Oct 17–23) | Latest 7 days (Oct 24–30) |
+| --- | ---: | ---: |
+| Failed requests (% of all requests) | 13,495 (0.84%) | 42,156 (2.70%) |
+| Median daily p95 response time | 264 ms | 1,102 ms |
 
 ## Data cleanup
 
